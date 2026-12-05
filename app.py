@@ -89,7 +89,7 @@ def predict(model, tensor):
 
 st.set_page_config(page_title="MNIST Digit AI", layout="wide")
 st.title("Распознавание цифры")
-st.caption("Нарисуйте цифру слева. Предсказание выполняется после отпускания левой кнопки мыши. Модель: best_model.pth")
+st.caption("Нарисуйте цифру пальцем или мышью. Модель: best_model.pth")
 
 if "stats" not in st.session_state:
     st.session_state.stats = {
