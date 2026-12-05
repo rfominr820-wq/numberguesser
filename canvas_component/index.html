@@ -37,7 +37,7 @@
   }
   function init() { sendMessageToStreamlitClient("streamlit:componentReady", {apiVersion: 1}); }
   function setFrameHeight(h) { sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: h}); }
-  function sendValue(v) { sendMessageToStreamlitClient("streamlit:setComponentValue", {value: v}); }
+  function sendValue(v) { sendMessageToStreamlitClient("streamlit:setComponentValue", {value: v, dataType: "json"}); }
 
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
