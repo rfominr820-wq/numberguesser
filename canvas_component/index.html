@@ -1,20 +1,33 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    body { margin: 0; font-family: sans-serif; }
-    #wrap { display: inline-block; }
-    canvas { border: 1px solid #999; background: #000; cursor: crosshair; touch-action: none; }
-    .controls { margin-top: 6px; }
-    button { padding: 4px 10px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0 8px; font-family: sans-serif; }
+    #wrap { width: 100%; max-width: 296px; margin: 0 auto; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border: 1px solid #999;
+      background: #000;
+      cursor: crosshair;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .controls { margin-top: 8px; }
+    button { min-height: 44px; padding: 8px 16px; font-size: 16px; touch-action: manipulation; }
   </style>
 </head>
 <body>
   <div id="wrap">
-    <canvas id="c" width="280" height="280"></canvas>
+    <canvas id="c" width="280" height="280" aria-label="Холст для рисования цифры"></canvas>
     <div class="controls">
-      <button id="clear">Очистить</button>
+      <button id="clear" type="button">Очистить</button>
     </div>
   </div>
 <script>
@@ -26,27 +39,42 @@
   function setFrameHeight(h) { sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: h}); }
   function sendValue(v) { sendMessageToStreamlitClient("streamlit:setComponentValue", {value: v}); }
 
-  const canvas = document.getElementById('c');
-  const ctx = canvas.getContext('2d');
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
   let drawing = false;
   let hasDrawn = false;
 
   function resetCanvas() {
-    ctx.fillStyle = 'black';
+    ctx.fillStyle = "black";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = 'white';
+    ctx.strokeStyle = "white";
     ctx.lineWidth = 18;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
   }
   resetCanvas();
 
   function pos(e) {
     const r = canvas.getBoundingClientRect();
-    const p = e.touches ? e.touches[0] : e;
-    return { x: (p.clientX - r.left) * (canvas.width / r.width), y: (p.clientY - r.top) * (canvas.height / r.height) };
+    return {
+      x: (e.clientX - r.left) * (canvas.width / r.width),
+      y: (e.clientY - r.top) * (canvas.height / r.height)
+    };
   }
-  function start(e) { drawing = true; hasDrawn = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); }
+  function start(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    drawing = true;
+    hasDrawn = true;
+    canvas.setPointerCapture(e.pointerId);
+    const p = pos(e);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    e.preventDefault();
+  }
   function move(e) {
     if (!drawing) return;
     const p = pos(e);
@@ -60,33 +88,28 @@
     if (!drawing) return;
     drawing = false;
     ctx.beginPath();
-    if (hasDrawn) {
-      sendValue(canvas.toDataURL('image/png'));
-    }
+    if (hasDrawn) sendValue(canvas.toDataURL("image/png"));
     e.preventDefault();
   }
 
-  canvas.addEventListener('mousedown', start);
-  canvas.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', end);
-  canvas.addEventListener('mouseleave', function(e){ if(drawing) end(e); });
-  canvas.addEventListener('touchstart', start, {passive:false});
-  canvas.addEventListener('touchmove', move, {passive:false});
-  window.addEventListener('touchend', end, {passive:false});
+  canvas.addEventListener("pointerdown", start);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
 
-  document.getElementById('clear').addEventListener('click', function(){
+  document.getElementById("clear").addEventListener("click", function() {
     resetCanvas();
     hasDrawn = false;
     sendValue(null);
   });
 
   window.addEventListener("message", function(event) {
-    if (event.data.type === "streamlit:render") {
+    if (event.data && event.data.type === "streamlit:render") {
       setFrameHeight(document.documentElement.scrollHeight + 10);
     }
   });
   init();
-  setFrameHeight(330);
+  setFrameHeight(360);
 </script>
 </body>
 </html>
