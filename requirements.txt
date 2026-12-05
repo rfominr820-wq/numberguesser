@@ -1,10 +1,4 @@
---extra-index-url https://download.pytorch.org/whl/cpu
-base64
-io
-time
-pathlib 
-numpy 
 streamlit
+numpy
 torch
-PIL
-streamlit.components.v1
+pillow
