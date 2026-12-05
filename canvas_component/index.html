@@ -65,7 +65,7 @@
     if (e.button !== undefined && e.button !== 0) return;
     drawing = true;
     hasDrawn = true;
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     const p = pos(e);
     ctx.beginPath();
     ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
