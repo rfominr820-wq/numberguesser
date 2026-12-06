@@ -26,6 +26,7 @@
 <body>
   <div id="wrap">
     <canvas id="c" width="280" height="280" aria-label="Холст для рисования цифры"></canvas>
+    <p id="status" role="status" style="color:#888;font-size:16px">Готов к рисованию · версия 2</p>
     <div class="controls">
       <button id="clear" type="button">Очистить</button>
     </div>
@@ -41,6 +42,9 @@
 
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
+  const status = document.getElementById("status");
+  let pending = null;
+  let timeout = null;
   let drawing = false;
   let hasDrawn = false;
 
@@ -68,6 +72,7 @@
     if (e.button !== undefined && e.button !== 0) return;
     drawing = true;
     hasDrawn = true;
+    status.textContent = "Рисую…";
     const p = pos(pointFromEvent(e));
     ctx.beginPath();
     ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
@@ -90,7 +95,15 @@
     if (!drawing) return;
     drawing = false;
     ctx.beginPath();
-    if (hasDrawn) sendValue(canvas.toDataURL("image/png"));
+    if (hasDrawn) {
+      pending = canvas.toDataURL("image/png");
+      status.textContent = "Рисунок отправлен. Анализирую…";
+      sendValue(pending);
+      clearTimeout(timeout);
+      timeout = setTimeout(function() {
+        status.textContent = "Сервер не ответил. Проверьте подключение и обновите страницу.";
+      }, 15000);
+    }
     if (e.cancelable) e.preventDefault();
   }
 
@@ -106,16 +119,24 @@
   document.getElementById("clear").addEventListener("click", function() {
     resetCanvas();
     hasDrawn = false;
+    pending = null;
+    clearTimeout(timeout);
+    status.textContent = "Готов к рисованию · версия 2";
     sendValue(null);
   });
 
   window.addEventListener("message", function(event) {
     if (event.data && event.data.type === "streamlit:render") {
+      const args = event.data.args || {};
+      if (!drawing && args.image && args.image === pending && args.result) {
+        clearTimeout(timeout);
+        status.textContent = args.result;
+      }
       setFrameHeight(document.documentElement.scrollHeight + 10);
     }
   });
   init();
-  setFrameHeight(360);
+  setFrameHeight(420);
 </script>
 </body>
 </html>
