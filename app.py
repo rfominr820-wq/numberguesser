@@ -35,7 +35,7 @@ class ImprovedCNN(nn.Module):
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "best_model.pth"
-CANVAS_COMPONENT = declare_component("digit_canvas", path=str(BASE_DIR / "canvas_component"))
+CANVAS_COMPONENT = declare_component("digit_canvas_v2", path=str(BASE_DIR / "canvas_component"))
 
 
 @st.cache_resource
@@ -102,7 +102,11 @@ if "stats" not in st.session_state:
 model = load_model()
 
 st.subheader("Рисование")
-canvas_value = CANVAS_COMPONENT(key="canvas", default=None)
+canvas_value = CANVAS_COMPONENT(
+    key="canvas_v2", default=None,
+    image=st.session_state.get("processed_image"),
+    result=st.session_state.get("canvas_result"),
+)
 st.caption("Холст подстраивается под экран телефона. Нарисуйте цифру пальцем и отпустите.")
 
 st.subheader("Результат")
@@ -111,8 +115,18 @@ if canvas_value:
         proc_image, tensor = preprocess_canvas(canvas_value)
         pred, confidence, probs, elapsed_ms = predict(model, tensor)
     except Exception as exc:
-        st.error(f"Не удалось обработать рисунок: {exc}")
+        message = f"Не удалось обработать рисунок: {exc}"
+        if st.session_state.get("processed_image") != canvas_value:
+            st.session_state.processed_image = canvas_value
+            st.session_state.canvas_result = message
+            st.rerun()
+        st.error(message)
     else:
+        if st.session_state.get("processed_image") != canvas_value:
+            st.session_state.processed_image = canvas_value
+            st.session_state.canvas_result = f"Предсказание: {pred} · уверенность {confidence:.1f}%"
+            st.rerun()
+
         prev = st.session_state.get("last_canvas")
         if prev != canvas_value:
             st.session_state.last_canvas = canvas_value
