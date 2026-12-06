@@ -148,8 +148,9 @@ else:
 
 st.subheader("Статистика")
 stats = st.session_state.stats
-st.metric("Всего предсказаний", stats["total"])
-st.metric("Последнее время, мс", f"{stats['last_ms']:.2f}" if stats["last_ms"] is not None else "-")
+c1, c2, c3 = st.columns(3)
+c1.metric("Всего предсказаний", stats["total"])
+c2.metric("Последнее время, мс", f"{stats['last_ms']:.2f}" if stats["last_ms"] is not None else "-")
 most_common = max(stats["counts"], key=stats["counts"].get) if stats["total"] else "-"
-st.metric("Чаще всего", most_common)
+c3.metric("Чаще всего", most_common)
 st.table({"Цифра": list(stats["counts"].keys()), "Количество": list(stats["counts"].values())})
