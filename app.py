@@ -34,7 +34,7 @@ class ImprovedCNN(nn.Module):
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "best_model.pth"
+MODEL_PATH = BASE_DIR / "improvedCNN_finetuned.pth"
 CANVAS_COMPONENT = declare_component("digit_canvas_v2", path=str(BASE_DIR / "canvas_component"))
 
 
